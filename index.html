@@ -46,6 +46,7 @@ h1.big{font-size:32px;margin:36px 0 8px}
 .info.c{gap:0}
 .rnd{font-size:11px;color:var(--mu);font-weight:600;text-transform:uppercase}
 .ttl{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.art{font-size:13px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag{align-self:flex-start;font-size:12px;font-weight:700;background:var(--pu);padding:4px 10px;border-radius:12px}
 .chip{position:relative;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 10px 3px 3px;border-radius:16px;border:1px solid var(--line);background:var(--s2);font-size:12px;font-weight:600;max-width:100%;flex:0 0 auto}
 .chip.big{min-height:36px;padding:3px 10px 3px 4px;border-radius:18px;font-size:13px}
@@ -174,8 +175,8 @@ body.busy button{pointer-events:none}
    Settings: paste your two values here (see SETUP.md).
    ============================================================ */
 const CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbzl8sP2npJhl00mcqlDcoBb95hWH1xhKEkdvbOWKyapYsXq1qp2DBr2KgdYfZANT2zB8w/exec',
-  GOOGLE_CLIENT_ID: '56050742585-b54gq4kbg2ltdg9omq3kiabufir5ocle.apps.googleusercontent.com'
+  API_URL: 'PASTE_YOUR_WEB_APP_URL_HERE',
+  GOOGLE_CLIENT_ID: 'PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com'
 };
 
 const params = new URLSearchParams(location.search);
@@ -409,7 +410,7 @@ function render() {
   const d = S.d, me = d.me, v = S.view;
   const head = {
     vote: [d.league, 'Vote', d.artworks.length + ' artworks' + (d.state.deadline ? ' · voting closes ' + d.state.deadline : '')],
-    answers: ['League planner', 'Match the artworks', 'Only you see this. Match every artwork to its player, then lock it.'],
+    answers: ['League planner', 'Match the artworks', 'Only you see this. Match every artwork to the player who submitted it, then lock it.'],
     admin: ['Admin', 'League control', ''],
     results: [d.results && d.results.revealedBy ? 'Revealed by ' + d.results.revealedBy : d.league, 'Results', '']
   }[v];
@@ -431,6 +432,9 @@ function thumb(a, size) {
     ? '<button class="thumb" style="width:' + size + 'px;height:' + size + 'px" data-zoom="' + esc(a.id) + '" aria-label="Open ' + esc(a.title) + '"><img src="' + esc(src) + '" alt="" loading="lazy"></button>'
     : '<button class="thumb" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.53) + 'px" data-zoom="' + esc(a.id) + '" aria-label="Read ' + esc(a.title) + '">\u201C</button>';
 }
+
+function roundLine(a) { return 'Round ' + esc(a.round) + (a.medium ? ' \u00B7 ' + esc(a.medium) : ''); }
+function artistLine(a) { return a.artist ? '<div class="art">' + esc(a.artist) + '</div>' : ''; }
 
 /* ---------------- Vote ---------------- */
 
@@ -458,8 +462,8 @@ function waitingBar() {
 function voteCard(a) {
   const d = S.d, v = S.drafts[a.id] || {}, mine = isMine(a.id), ed = canEdit(), planner = d.me.role === 'planner';
   let h = '<article class="card' + (mine ? ' mine' : '') + '" data-card="' + esc(a.id) + '">' + thumb(a, 72)
-    + '<div class="info"><div><div class="rnd">Round ' + esc(a.round) + '</div><div class="ttl">' + esc(a.title || 'Untitled') + '</div></div>';
-  if (mine) h += '<span class="tag">Your artwork</span>';
+    + '<div class="info"><div><div class="rnd">' + roundLine(a) + '</div><div class="ttl">' + esc(a.title || 'Untitled') + '</div>' + artistLine(a) + '</div>';
+  if (mine) h += '<span class="tag">Your submission</span>';
   else if (!planner) h += guessChip(a, v, ed);
   h += commentBit(a, v, ed) + '</div>';
   if (!mine) h += '<div class="ctr" data-ctr="' + esc(a.id) + '">' + ctrInner(a) + '</div>';
@@ -476,8 +480,8 @@ function ctrInner(a) {
 function guessChip(a, v, ed) {
   const d = S.d, g = v.guess || '';
   const names = d.players.map(p => p.name).filter(n => n !== d.me.name);
-  return '<label class="chip' + (g ? '' : ' empty') + '">' + (g ? avatar(g, 24) : qAvatar(24)) + '<span>' + (g ? 'Guess: ' + esc(g) : 'Who made it?') + '</span>'
-    + '<select data-guess="' + esc(a.id) + '" aria-label="Who made ' + esc(a.title) + '?"' + (ed ? '' : ' disabled') + '><option value="">Who made it?</option>'
+  return '<label class="chip' + (g ? '' : ' empty') + '">' + (g ? avatar(g, 24) : qAvatar(24)) + '<span>' + (g ? 'Guess: ' + esc(g) : 'Who submitted it?') + '</span>'
+    + '<select data-guess="' + esc(a.id) + '" aria-label="Who submitted ' + esc(a.title) + '?"' + (ed ? '' : ' disabled') + '><option value="">Who submitted it?</option>'
     + names.map(n => '<option value="' + esc(n) + '"' + (n === g ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></label>';
 }
 
@@ -553,7 +557,7 @@ function viewAnswers() {
   if (final) h += notice('Voting has started, so the answers are final.');
   else if (st.answersLocked) h += notice('Locked. The admin can open voting now. You can still unlock and change things until voting opens.');
   h += '<div class="list tight">' + d.artworks.map(a =>
-    '<div class="card slim">' + thumb(a, 48) + '<div class="info c"><div class="rnd">Round ' + esc(a.round) + '</div><div class="ttl">' + esc(a.title || 'Untitled') + '</div></div>' + answerChip(a, A[a.id] || '', editable) + '</div>'
+    '<div class="card slim">' + thumb(a, 48) + '<div class="info c"><div class="rnd">' + roundLine(a) + '</div><div class="ttl">' + esc(a.title || 'Untitled') + '</div>' + artistLine(a) + '</div>' + answerChip(a, A[a.id] || '', editable) + '</div>'
   ).join('') + '</div>';
   h += '<div class="prog-row"><span>' + done + ' of ' + n + ' matched</span></div><div class="progress"><i style="width:' + (n ? Math.round(done / n * 100) : 0) + '%"></i></div>';
   if (!final) {
@@ -566,7 +570,7 @@ function viewAnswers() {
 
 function answerChip(a, who, ed) {
   return '<label class="chip big' + (who ? '' : ' empty') + '">' + (who ? avatar(who, 28) : qAvatar(28)) + '<span>' + (who ? esc(who) : 'Pick player') + '</span>' + ICON.chev
-    + '<select data-answer="' + esc(a.id) + '" aria-label="Who made ' + esc(a.title) + '?"' + (ed ? '' : ' disabled') + '><option value="">Pick player</option>'
+    + '<select data-answer="' + esc(a.id) + '" aria-label="Who submitted ' + esc(a.title) + '?"' + (ed ? '' : ' disabled') + '><option value="">Pick player</option>'
     + S.d.players.map(p => '<option value="' + esc(p.name) + '"' + (p.name === who ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select></label>';
 }
 
@@ -620,13 +624,13 @@ function viewAdmin() {
 function entriesHtml(a) {
   if (!a.entries.length) return '<div class="entries"><div class="ent small">No votes or comments.</div></div>';
   return '<div class="entries">' + a.entries.map(e =>
-    '<div class="ent">' + avatar(e.name, 32) + '<div class="grow"><div><b>' + esc(e.name) + '</b><span class="pt' + (e.own ? ' own' : '') + '">' + (e.own ? 'Artist' : '+' + e.points) + '</span></div>'
+    '<div class="ent">' + avatar(e.name, 32) + '<div class="grow"><div><b>' + esc(e.name) + '</b><span class="pt' + (e.own ? ' own' : '') + '">' + (e.own ? 'Submitter' : '+' + e.points) + '</span></div>'
     + (e.comment ? '<div class="ec">' + esc(e.comment) + '</div>' : '') + '</div></div>').join('') + '</div>';
 }
 
 function myLine(a) {
   const g = S.d.results.myGuesses.find(x => x.id === a.id);
-  if (a.by === S.d.me.name) return '<div class="small">Your artwork</div>';
+  if (a.by === S.d.me.name) return '<div class="small">Your submission</div>';
   if (!g || !g.guess) return '';
   return '<div class="small">You guessed ' + esc(g.guess) + ' ' + (g.correct ? '<span class="ok">\u2713</span>' : '<span class="bad">\u2717</span>') + '</div>';
 }
@@ -646,14 +650,14 @@ function viewResults() {
     h += '<div class="win"><button class="media" data-zoom="' + esc(w.id) + '" aria-label="Open ' + esc(w.title) + '">'
       + (src ? '<img src="' + esc(src) + '" alt="">' : '<span class="poem">' + esc(w.text) + '</span>')
       + '<span class="badge">#1 \u00B7 Round ' + esc(w.round) + '</span></button>'
-      + '<div class="body"><div class="grow"><h2>' + esc(w.title || 'Untitled') + '</h2><div class="by">' + avatar(w.by, 26) + ' by <strong>' + esc(w.by) + '</strong> \u00B7 ' + w.correct + ' of ' + w.guesses + ' guessed it</div>' + myLine(w) + '</div>'
+      + '<div class="body"><div class="grow"><h2>' + esc(w.title || 'Untitled') + '</h2>' + artistLine(w) + '<div class="by">' + avatar(w.by, 26) + ' submitted by <strong>' + esc(w.by) + '</strong> \u00B7 ' + w.correct + ' of ' + w.guesses + ' guessed it</div>' + myLine(w) + '</div>'
       + '<div class="score"><b>' + w.points + '</b><span>POINTS</span></div></div>' + entriesHtml(w) + '</div>';
   }
   h += '<div class="list mt">' + r.artworks.slice(1).map((a, i) => {
     const open = !!S.open['r' + a.id];
     return '<div class="rk"><button class="rk-row" data-expand="' + esc(a.id) + '" aria-expanded="' + open + '"><span class="num">' + (i + 2) + '</span>'
       + (media(a.image) ? '<span class="thumb" style="width:48px;height:48px"><img src="' + esc(media(a.image)) + '" alt="" loading="lazy"></span>' : '<span class="thumb" style="width:48px;height:48px;font-size:26px">\u201C</span>')
-      + '<span class="grow"><span class="ttl" style="display:block">' + esc(a.title || 'Untitled') + '</span><span class="by" style="margin-top:3px;font-size:13px">' + avatar(a.by, 20) + esc(a.by) + ' \u00B7 ' + a.correct + '/' + a.guesses + ' guessed</span></span>'
+      + '<span class="grow"><span class="ttl" style="display:block">' + esc(a.title || 'Untitled') + '</span>' + (a.artist ? '<span class="art" style="display:block">' + esc(a.artist) + '</span>' : '') + '<span class="by" style="margin-top:3px;font-size:13px">' + avatar(a.by, 20) + esc(a.by) + ' \u00B7 ' + a.correct + '/' + a.guesses + ' guessed</span></span>'
       + '<span class="p">' + a.points + '</span></button>'
       + (open ? '<div style="padding:0 16px 4px">' + myLine(a) + (a.suspect && a.suspect.name !== a.by ? '<div class="small">Most suspected: ' + esc(a.suspect.name) + ' (' + a.suspect.count + ')</div>' : '') + '<button class="link small" data-zoom="' + esc(a.id) + '">View artwork</button></div>' + entriesHtml(a) : '')
       + '</div>';
@@ -666,7 +670,7 @@ function viewResults() {
   const spotted = r.artists.filter(a => a.spotted != null);
   const disguise = spotted.length ? spotted.reduce((m, a) => a.spotted < m.spotted ? a : m) : null;
   const fav = r.artists.find(a => a.points > 0);
-  h += '<div class="sec">The artists</div><div class="box">' + r.artists.map(a =>
+  h += '<div class="sec">The submitters</div><div class="box">' + r.artists.map(a =>
     '<div class="it">' + avatar(a.name, 30) + '<div class="grow"><div class="t sm">' + esc(a.name)
     + (fav && a.name === fav.name ? ' <span class="st draft">Crowd favourite</span>' : '')
     + (disguise && a.name === disguise.name ? ' <span class="st waiting">Master of disguise</span>' : '') + '</div>'
@@ -683,7 +687,7 @@ function openZoom(id) {
   o.innerHTML = '<button class="x" aria-label="Close">' + ICON.x + '</button>'
     + (src ? '<img src="' + esc(src) + '" alt="' + esc(a.title) + '">' : '')
     + (a.text ? '<div class="poemtext">' + esc(a.text) + '</div>' : '')
-    + '<div class="cap"><div class="rnd">Round ' + esc(a.round) + '</div><div class="ttl" style="white-space:normal">' + esc(a.title) + '</div></div>';
+    + '<div class="cap"><div class="rnd">' + roundLine(a) + '</div><div class="ttl" style="white-space:normal">' + esc(a.title) + '</div>' + artistLine(a) + '</div>';
   o.classList.remove('hidden');
 }
 
