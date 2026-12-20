@@ -91,13 +91,15 @@ textarea{width:100%;font-size:16px;color:#fff;background:var(--s2);border:1px so
 .dot.now{border:2px solid var(--pu)}
 .dot.now i{width:10px;height:10px;border-radius:50%;background:var(--pu)}
 .dot.todo{border:2px solid var(--line)}
+.it > b{white-space:nowrap}
 .it .t{font-size:15px;font-weight:700}
 .it .t.sm{font-size:14px}
 .it .s{font-size:12px;color:var(--mu);line-height:1.4}
 .role{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--pul);margin-left:4px}
 .sec{display:flex;align-items:baseline;justify-content:space-between;padding:20px 4px 8px;font-size:17px;font-weight:800}
 .sec span{font-size:13px;color:var(--mu);font-weight:500}
-.st{font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;white-space:nowrap}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.st{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px;white-space:nowrap}
 .st.submitted{background:#1F3B2D;color:var(--ok)}
 .st.draft{background:#3A1F47;color:var(--pul)}
 .st.waiting{background:var(--s3);color:#C8C8D0}
@@ -175,8 +177,8 @@ body.busy button{pointer-events:none}
    Settings: paste your two values here (see SETUP.md).
    ============================================================ */
 const CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbzl8sP2npJhl00mcqlDcoBb95hWH1xhKEkdvbOWKyapYsXq1qp2DBr2KgdYfZANT2zB8w/exec',
-  GOOGLE_CLIENT_ID: '56050742585-b54gq4kbg2ltdg9omq3kiabufir5ocle.apps.googleusercontent.com'
+  API_URL: 'PASTE_YOUR_WEB_APP_URL_HERE',
+  GOOGLE_CLIENT_ID: 'PASTE_YOUR_CLIENT_ID.apps.googleusercontent.com'
 };
 
 const params = new URLSearchParams(location.search);
@@ -671,10 +673,14 @@ function viewResults() {
   const disguise = spotted.length ? spotted.reduce((m, a) => a.spotted < m.spotted ? a : m) : null;
   const fav = r.artists.find(a => a.points > 0);
   h += '<div class="sec">The submitters</div><div class="box">' + r.artists.map(a =>
-    '<div class="it">' + avatar(a.name, 30) + '<div class="grow"><div class="t sm">' + esc(a.name)
-    + (fav && a.name === fav.name ? ' <span class="st draft">Crowd favourite</span>' : '')
-    + (disguise && a.name === disguise.name ? ' <span class="st waiting">Master of disguise</span>' : '') + '</div>'
-    + '<div class="s">' + (a.spotted == null ? 'Nobody guessed' : Math.round(a.spotted * 100) + '% spotted them') + '</div></div><b>' + a.points + ' pts</b></div>').join('') + '</div>';
+    '<div class="it">' + avatar(a.name, 30) + '<div class="grow"><div class="t sm">' + esc(a.name) + '</div>'
+    + ((fav && a.name === fav.name) || (disguise && a.name === disguise.name) ? '<div class="badges">'
+      + (fav && a.name === fav.name ? '<span class="st draft">Crowd favourite</span>' : '')
+      + (disguise && a.name === disguise.name ? '<span class="st waiting">Master of disguise</span>' : '') + '</div>' : '')
+    + '<div class="s">' + (a.spotted == null ? 'Nobody guessed' : Math.round(a.spotted * 100) + '% spotted them') + '</div></div><b>' + a.points + ' pts</b></div>').join('')
+    + (r.emptyFrames || []).map(n =>
+      '<div class="it">' + avatar(n, 30) + '<div class="grow"><div class="t sm">' + esc(n) + '</div><div class="badges"><span class="st out">\uD83D\uDDBC\uFE0F Empty frame</span></div>'
+      + '<div class="s">Submitted nothing. Shame.</div></div><b>0 pts</b></div>').join('') + '</div>';
   return h;
 }
 
